@@ -1,0 +1,1270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hands-On Lab | Travel Assistant (LangChain + Groq + Azure)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #0b1020;
+      --bg-elev: #121933;
+      --bg-card: #161f3d;
+      --bg-code: #0a0f1f;
+      --border: #27345e;
+      --text: #e6ecff;
+      --text-muted: #9fb0db;
+      --accent: #60a5fa;
+      --accent-2: #a78bfa;
+      --green: #34d399;
+      --amber: #fbbf24;
+      --rose: #fb7185;
+      --shadow: 0 12px 36px rgba(2, 6, 23, 0.45);
+    }
+
+    body.light {
+      --bg: #f5f8ff;
+      --bg-elev: #ffffff;
+      --bg-card: #ffffff;
+      --bg-code: #0f172a;
+      --border: #dbe4f7;
+      --text: #1e293b;
+      --text-muted: #475569;
+      --accent: #2563eb;
+      --accent-2: #7c3aed;
+      --green: #059669;
+      --amber: #d97706;
+      --rose: #e11d48;
+      --shadow: 0 8px 28px rgba(15, 23, 42, 0.08);
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+    }
+
+    /* Top bar */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      backdrop-filter: blur(12px);
+      background: color-mix(in srgb, var(--bg-elev) 88%, transparent);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 1rem;
+      letter-spacing: -0.02em;
+    }
+    .brand-badge {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #fff;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .progress-pill {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+    .progress-track {
+      width: 90px;
+      height: 7px;
+      background: var(--border);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--accent), var(--green));
+      transition: width 0.25s ease;
+    }
+    .btn {
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text);
+      padding: 7px 13px;
+      border-radius: 10px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      font-family: inherit;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: border-color 0.2s, transform 0.15s;
+    }
+    .btn:hover { border-color: var(--accent); transform: translateY(-1px); }
+
+    /* Layout */
+    .layout {
+      max-width: 1320px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 280px 1fr;
+      gap: 28px;
+      padding: 28px 24px 72px;
+    }
+    @media (max-width: 960px) {
+      .layout { grid-template-columns: 1fr; }
+      .sidebar { position: static !important; }
+    }
+
+    /* Sidebar */
+    .sidebar {
+      position: sticky;
+      top: 76px;
+      align-self: start;
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 18px;
+      box-shadow: var(--shadow);
+    }
+    .sidebar h4 {
+      margin: 14px 0 6px;
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+    }
+    .sidebar h4:first-child { margin-top: 0; }
+    .nav-link {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 10px;
+      border-radius: 9px;
+      color: var(--text-muted);
+      text-decoration: none;
+      font-size: 0.85rem;
+      font-weight: 500;
+      transition: background 0.15s, color 0.15s;
+    }
+    .nav-link:hover, .nav-link.active {
+      background: color-mix(in srgb, var(--accent) 14%, transparent);
+      color: var(--accent);
+    }
+
+    /* Hero */
+    .hero {
+      background: linear-gradient(135deg, rgba(37, 99, 235, 0.16), rgba(124, 58, 237, 0.16));
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 32px;
+      margin-bottom: 26px;
+      box-shadow: var(--shadow);
+    }
+    .hero h1 {
+      margin: 0 0 10px;
+      font-size: clamp(1.7rem, 3vw, 2.35rem);
+      line-height: 1.2;
+      letter-spacing: -0.03em;
+    }
+    .hero p {
+      margin: 0 0 18px;
+      color: var(--text-muted);
+      max-width: 72ch;
+    }
+    .pill-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .pill {
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+    }
+
+    /* Section & Exercise headers */
+    .exercise-banner {
+      margin: 34px 0 18px;
+      padding: 20px 24px;
+      border-radius: 18px;
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-left: 5px solid var(--accent);
+      box-shadow: var(--shadow);
+    }
+    .exercise-banner.ex2 { border-left-color: var(--accent-2); }
+    .exercise-banner.ex3 { border-left-color: var(--green); }
+    .ex-tag {
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--accent);
+    }
+    .ex2 .ex-tag { color: var(--accent-2); }
+    .ex3 .ex-tag { color: var(--green); }
+    .exercise-banner h2 {
+      margin: 4px 0 6px;
+      font-size: 1.45rem;
+      letter-spacing: -0.02em;
+    }
+    .exercise-banner p {
+      margin: 0;
+      color: var(--text-muted);
+      font-size: 0.94rem;
+    }
+
+    /* Step cards */
+    .step-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px 22px;
+      margin-bottom: 16px;
+      box-shadow: var(--shadow);
+      transition: border-color 0.2s;
+    }
+    .step-card.done {
+      border-color: color-mix(in srgb, var(--green) 55%, var(--border));
+    }
+    .step-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+    .step-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .step-check {
+      width: 20px;
+      height: 20px;
+      accent-color: var(--green);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .step-num {
+      font-size: 0.74rem;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: color-mix(in srgb, var(--accent) 16%, transparent);
+      color: var(--accent);
+      white-space: nowrap;
+    }
+    .step-card h3 {
+      margin: 0;
+      font-size: 1.08rem;
+      letter-spacing: -0.01em;
+    }
+
+    /* Callouts */
+    .callout {
+      border-radius: 12px;
+      padding: 12px 15px;
+      margin: 12px 0;
+      font-size: 0.9rem;
+      border: 1px solid;
+    }
+    .callout.info {
+      background: rgba(96, 165, 250, 0.1);
+      border-color: rgba(96, 165, 250, 0.35);
+    }
+    .callout.warn {
+      background: rgba(251, 191, 36, 0.1);
+      border-color: rgba(251, 191, 36, 0.35);
+    }
+    .callout.success {
+      background: rgba(52, 211, 153, 0.1);
+      border-color: rgba(52, 211, 153, 0.4);
+    }
+
+    /* Code blocks + copy button */
+    .code-wrap {
+      position: relative;
+      margin: 10px 0 12px;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid #243055;
+      background: var(--bg-code);
+    }
+    .code-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 12px;
+      background: #131b34;
+      border-bottom: 1px solid #243055;
+      font-size: 0.74rem;
+      color: #94a3b8;
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .copy-btn {
+      cursor: pointer;
+      border: 1px solid #334155;
+      background: #1e293b;
+      color: #e2e8f0;
+      padding: 3px 10px;
+      border-radius: 6px;
+      font-size: 0.72rem;
+      font-family: 'Inter', sans-serif;
+      font-weight: 600;
+    }
+    .copy-btn:hover { border-color: #60a5fa; color: #fff; }
+    pre {
+      margin: 0;
+      padding: 13px 15px;
+      overflow-x: auto;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.83rem;
+      line-height: 1.55;
+      color: #e2e8f0;
+    }
+    code {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.86em;
+      background: color-mix(in srgb, var(--accent) 12%, transparent);
+      padding: 1px 6px;
+      border-radius: 5px;
+    }
+    pre code { background: none; padding: 0; font-size: inherit; }
+
+    /* OS Tabs */
+    .tabs { margin: 10px 0; }
+    .tab-buttons {
+      display: inline-flex;
+      gap: 6px;
+      background: var(--bg-elev);
+      padding: 4px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      margin-bottom: 6px;
+    }
+    .tab-btn {
+      cursor: pointer;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      padding: 5px 12px;
+      border-radius: 7px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      font-family: inherit;
+    }
+    .tab-btn.active {
+      background: var(--accent);
+      color: #fff;
+    }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    /* Tables */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 12px 0;
+      font-size: 0.88rem;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    th, td {
+      padding: 10px 12px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+    }
+    th {
+      background: color-mix(in srgb, var(--accent) 12%, transparent);
+      font-weight: 700;
+      font-size: 0.82rem;
+    }
+
+    /* Architecture grid */
+    .arch-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 10px;
+      margin: 14px 0;
+    }
+    .arch-box {
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      font-size: 0.84rem;
+    }
+    .arch-box strong { display: block; margin-bottom: 3px; }
+    .arch-box span { color: var(--text-muted); font-size: 0.78rem; }
+
+    ol, ul { padding-left: 20px; margin: 8px 0; }
+    li { margin: 5px 0; }
+    .footer {
+      margin-top: 38px;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 0.82rem;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span>✈️ Travel Assistant Lab</span>
+      <span class="brand-badge">LangChain + Groq</span>
+    </div>
+    <div class="top-actions">
+      <div class="progress-pill" title="Check off steps as you complete them">
+        <span id="progress-label">0 / 22 done</span>
+        <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
+      </div>
+      <button class="btn" id="theme-toggle" type="button">☀️ Light Mode</button>
+      <a class="btn" href="https://github.com/kavsrd13/Travel-assitant-Langchain" target="_blank" rel="noopener">GitHub Repo ↗</a>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar">
+      <h4>Overview</h4>
+      <a class="nav-link" href="#prereqs">🧰 Prerequisites</a>
+      <a class="nav-link" href="#architecture">🧠 Agent Architecture</a>
+
+      <h4>Exercise 1 · Local Multi-Agent</h4>
+      <a class="nav-link" href="#ex1-fork">1.1 Fork Repository</a>
+      <a class="nav-link" href="#ex1-clone">1.2 Clone Locally</a>
+      <a class="nav-link" href="#ex1-venv">1.3 Create Virtual Env</a>
+      <a class="nav-link" href="#ex1-install">1.4 Install Libraries</a>
+      <a class="nav-link" href="#ex1-env">1.5 Configure .env &amp; Admin</a>
+      <a class="nav-link" href="#ex1-test">1.6 Unit Tests &amp; API Check</a>
+      <a class="nav-link" href="#ex1-cli">1.7 Run CLI Workflow</a>
+      <a class="nav-link" href="#ex1-ui">1.8 Streamlit UI, PDF &amp; Admin</a>
+
+      <h4>Exercise 2 · Azure Container Apps</h4>
+      <a class="nav-link" href="#ex2-docker">2.1 Local Docker Test</a>
+      <a class="nav-link" href="#ex2-login">2.2 Azure Login</a>
+      <a class="nav-link" href="#ex2-providers">2.3 Register Providers</a>
+      <a class="nav-link" href="#ex2-rg">2.4 Create Resource Group</a>
+      <a class="nav-link" href="#ex2-up">2.5 Deploy Container App</a>
+      <a class="nav-link" href="#ex2-secrets">2.6 Secrets &amp; Scaling</a>
+      <a class="nav-link" href="#ex2-verify">2.7 Verify Live HTTPS App</a>
+
+      <h4>Exercise 3 · CI/CD Pipeline</h4>
+      <a class="nav-link" href="#ex3-sp">3.1 Service Principal (RBAC)</a>
+      <a class="nav-link" href="#ex3-actions">3.2 Enable Fork Actions</a>
+      <a class="nav-link" href="#ex3-ghsecrets">3.3 GitHub Secrets &amp; Vars</a>
+      <a class="nav-link" href="#ex3-inspect">3.4 Inspect Pipeline Files</a>
+      <a class="nav-link" href="#ex3-modify">3.5 Modify Agent Prompt</a>
+      <a class="nav-link" href="#ex3-push">3.6 Commit &amp; Push</a>
+      <a class="nav-link" href="#ex3-watch">3.7 Verify Auto-Deploy</a>
+
+      <h4>Reference</h4>
+      <a class="nav-link" href="#troubleshooting">🛠 Troubleshooting</a>
+    </aside>
+
+    <main>
+      <section class="hero">
+        <h1>Multi-Agent Travel Assistant: Hands-On Student Lab</h1>
+        <p>
+          Complete end-to-end lab guide from forking the repository and building a local Python environment to running a
+          <strong>LangChain + Groq</strong> multi-agent system, deploying it to <strong>Azure Container Apps</strong>,
+          and automating agent updates with <strong>GitHub Actions CI/CD</strong>.
+        </p>
+        <div class="pill-row">
+          <span class="pill">🔗 LangChain 1.x + LangGraph</span>
+          <span class="pill">⚡ Groq API (<code>ChatGroq</code>)</span>
+          <span class="pill">🔎 SerpAPI Real-Time Search</span>
+          <span class="pill">📊 Streamlit + SQLite Telemetry</span>
+          <span class="pill">☁️ Azure Container Apps + CI/CD</span>
+        </div>
+      </section>
+
+      <!-- Prerequisites -->
+      <section class="step-card" id="prereqs">
+        <div class="step-head">
+          <div class="step-title-wrap">
+            <span class="step-num">START</span>
+            <h3>Prerequisites Checklist</h3>
+          </div>
+        </div>
+        <ul>
+          <li><strong>GitHub Account</strong> (signed in at <a href="https://github.com" target="_blank" rel="noopener" style="color:var(--accent)">github.com</a>)</li>
+          <li><strong>Git</strong> installed (<code>git --version</code>)</li>
+          <li><strong>Python 3.11+</strong> installed (<code>python --version</code>)</li>
+          <li><strong><code>uv</code></strong> (optional, fast venv/pip tool: <code>uv --version</code>) — standard <code>python -m venv</code> works too</li>
+          <li><strong>Groq API Key</strong> from <a href="https://console.groq.com" target="_blank" rel="noopener" style="color:var(--accent)">console.groq.com</a> (<code>GROQ_API_KEY</code>)</li>
+          <li><strong>SerpAPI Key</strong> from <a href="https://serpapi.com" target="_blank" rel="noopener" style="color:var(--accent)">serpapi.com</a> (<code>SERPAPI_KEY</code>)</li>
+          <li><strong>Azure Subscription &amp; Azure CLI</strong> (<code>az --version</code>) for Exercises 2 &amp; 3</li>
+          <li><strong>Docker Desktop</strong> (optional, for local container smoke testing in Exercise 2)</li>
+        </ul>
+      </section>
+
+      <!-- Architecture -->
+      <section class="step-card" id="architecture">
+        <div class="step-head">
+          <div class="step-title-wrap">
+            <span class="step-num">MAP</span>
+            <h3>Multi-Agent Architecture Overview</h3>
+          </div>
+        </div>
+        <p style="color:var(--text-muted); margin-top:0;">
+          <code>TravelSupervisor</code> (built with <code>langchain.agents.create_agent</code> + <code>ChatGroq</code>)
+          coordinates six specialized subagents wrapped as delegation tools, while <code>AgentMiddleware</code> logs every
+          tool call, model call, and Groq token count to SQLite.
+        </p>
+        <div class="arch-grid">
+          <div class="arch-box"><strong>🧠 TravelSupervisor</strong><span><code>travel_workflow.py</code> orchestrates all specialists &amp; final report</span></div>
+          <div class="arch-box"><strong>✈️ FlightAgent</strong><span><code>agents/flightsearch.py</code> queries Google Flights via SerpAPI</span></div>
+          <div class="arch-box"><strong>🏨 HotelAgent</strong><span><code>agents/hotels.py</code> queries Google Hotels with nightly/total rates</span></div>
+          <div class="arch-box"><strong>🗺️ SightseeingAgent</strong><span><code>agents/sightseeing.py</code> queries Google Maps local sights</span></div>
+          <div class="arch-box"><strong>⭐ TripAdvisorAgent</strong><span><code>agents/tripadvisor.py</code> fetches top-rated TripAdvisor attractions</span></div>
+          <div class="arch-box"><strong>💰 CostCalculatorAgent</strong><span><code>agents/cost_calculator.py</code> computes itemized totals &amp; FX</span></div>
+          <div class="arch-box"><strong>📋 ItineraryAgent</strong><span><code>agents/itinerary_generator.py</code> compiles day-by-day plans</span></div>
+          <div class="arch-box"><strong>📊 Admin &amp; PDF</strong><span><code>pages/1_Admin.py</code> &amp; <code>pdf_export.py</code></span></div>
+        </div>
+      </section>
+
+      <!-- ==================== EXERCISE 1 ==================== -->
+      <div class="exercise-banner">
+        <div class="ex-tag">Exercise 1</div>
+        <h2>Build &amp; Run the Multi-Agent System Locally</h2>
+        <p>Fork the repository, set up a Python 3.11 virtual environment, install dependencies, configure Groq &amp; SerpAPI credentials, run tests, and launch the Streamlit + Admin apps locally.</p>
+      </div>
+
+      <!-- 1.1 -->
+      <article class="step-card" id="ex1-fork">
+        <div class="step-head">
+          <div class="step-title-wrap">
+            <input class="step-check" type="checkbox" data-step="ex1-1" />
+            <span class="step-num">Step 1.1</span>
+            <h3>Fork the GitHub Repository</h3>
+          </div>
+        </div>
+        <ol>
+          <li>Open <a href="https://github.com/kavsrd13/Travel-assitant-Langchain" target="_blank" rel="noopener" style="color:var(--accent)">https://github.com/kavsrd13/Travel-assitant-Langchain</a> in your browser.</li>
+          <li>Click <strong>Fork</strong> in the top-right corner.</li>
+          <li>Keep the name <code>Travel-assitant-Langchain</code> and leave <strong>Copy the <code>main</code> branch only</strong> checked.</li>
+          <li>Click <strong>Create fork</strong>.</li>
+        </ol>
+      </article>
+
+      <!-- 1.2 -->
+      <article class="step-card" id="ex1-clone">
+        <div class="step-head">
+          <div class="step-title-wrap">
+            <input class="step-check" type="checkbox" data-step="ex1-2" />
+            <span class="step-num">Step 1.2</span>
+            <h3>Clone Your Fork Locally</h3>
+          </div>
+        </div>
+        <p>Replace <code>&lt;YOUR_GITHUB_USERNAME&gt;</code> with your own GitHub username:</p>
+        <div class="code-wrap">
+          <div class="code-bar"><span>shell</span><button class="copy-btn" type="button">Copy</button></div>
+          <pre><code>git clone https://github.com/&lt;YOUR_GITHUB_USERNAME&gt;/Travel-assitant-Langchain.git
+cd Travel-assitant-Langchain
+git status
+git branch -a</code></pre>
+        </div>
+      </article>
+
+      <!-- 1.3 -->
+      <article class="step-card" id="ex1-venv">
+        <div class="step-head">
+          <div class="step-title-wrap">
+            <input class="step-check" type="checkbox" data-step="ex1-3" />
+            <span class="step-num">Step 1.3</span>
+            <h3>Create &amp; Activate a Python 3.11 Virtual Environment</h3>
+          </div>
+        </div>
+        <div class="tabs">
+          <div class="tab-buttons">
+            <button class="tab-btn active" type="button" data-tab="ps-venv">Windows PowerShell (uv)</button>
+            <button class="tab-btn" type="button" data-tab="ps-std">Windows PowerShell (venv)</button>
+            <button class="tab-btn" type="button" data-tab="mac-venv">macOS / Linux</button>
+          </div>
+          <div class="tab-panel active" id="ps-venv">
+            <div class="code-wrap">
+              <div class="code-bar"><span>powershell</span><button class="copy-btn" type="button">Copy</button></div>
+              <pre><code>uv venv .venv --python 3.11
+.\.venv\Scripts\Activate.ps1
+python --version</code></pre>
+            </div>
+          </div>
+          <div class="tab-panel" id="ps-std">
+            <div class="code-wrap">
+              <div class="code-bar"><span>powershell</span><button class="copy-btn" type="button">Copy</button></div>
+              <pre><code>python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python --version</code></pre>
+            </div>
+          </div>
+          <div class="tab-panel" id="mac-venv">
+            <div class="code-wrap">
+              <div class="code-bar"><span>bash</span><button class="copy-btn" type="button">Copy</button></div>
+              <pre><code>python3 -m venv .venv
+source .venv/bin/activate
+python --version</code></pre>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <!-- 1.4 -->
+      <article class="step-card" id="ex1-install">
+        <div class="step-head">
+          <div class="step-title-wrap">
+            <input class="step-check" type="checkbox" data-step="ex1-4" />
+            <span class="step-num">Step 1.4</span>
+            <h3>Install Required Libraries &amp; Verify Imports</h3>
+          </div>
+        </div>
+        <p>With your virtual environment activated, install everything from <code>requirements.txt</code>:</p>
+        <div class="code-wrap">
+          <div class="code-bar"><span>shell (uv or pip)</span><button class="copy-btn" type="button">Copy</button></div>
+          <pre><code># If using uv:
+uv pip install -r requirements.txt
+
+# Or if using standard pip:
+python -m pip install --upgrade pip
+pip install -r requirements.txt</code></pre>
+        </div>
+        <p>Verify the LangChain, Groq, LangGraph, and Streamlit packages load cleanly:</p>
+        <div class="code-wrap">
+          <div class="code-bar"><span>verify</span><button class="copy-btn" type="button">Copy</button></div>
+          <pre><code>python -c "import langchain, langchain_groq, langgraph, streamlit; print('Imports OK:', langchain.__version__)"</code></pre>
+        </div>
+      </article>
+
+      <!-- 1.5 -->
+      <article class="step-card" id="ex1-env">
+        <div class="step-head">
+          <div class="step-title-wrap">
+            <input class="step-check" type="checkbox" data-step="ex1-5" />
+            <span class="step-num">Step 1.5</span>
+            <h3>Configure <code>.env</code> and Generate Admin Credentials</h3>
+          </div>
+        </div>
+        <ol>
+          <li>Create <code>.env</code> from <code>.env.example</code>:</li>
+        </ol>
+        <div class="tabs">
+          <div class="tab-buttons">
+            <button class="tab-btn active" type="button" data-tab="env-win">Windows PowerShell</button>
+            <button class="tab-btn" type="button" data-tab="env-mac">macOS / Linux</button>
+          </div>
+          <div class="tab-panel active" id="env-win">
+            <div class="code-wrap">
+              <div class="code-bar"><span>powershell</span><button class="copy-btn" type="button">Copy</button></div>
+              <pre><code>Copy-Item .env.example .env</code></pre>
+            </div>
+          </div>
+          <div class="tab-panel" id="env-mac">
+            <div class="code-wrap">
+              <div class="code-bar"><span>bash</span><button class="copy-btn" type="button">Copy</button></div>
+              <pre><code>cp .env.example .env</code></pre>
+            </div>
+          </div>
+        </div>
+        <ol start="2">
+          <li>Generate PBKDF2 admin credentials for the observability dashboard:</li>
+        </ol>
+        <div class="code-wrap">
+          <div class="code-bar"><span>shell</span><button class="copy-btn" type="button">Copy</button></div>
+          <pre><code>python admin_auth.py</code></pre>
+        </div>
+        <ol start="3">
+          <li>Open <code>.env</code> and fill in your Groq key, SerpAPI key, and the generated admin lines:</li>
+        </ol>
+        <div class="code-wrap">
+          <div class="code-bar"><span>.env</span><button class="copy-btn" type="button">Copy</button></div>
+          <pre><code>GROQ_API_KEY=gsk_your_groq_api_key_here
+GROQ_MODEL_NAME=openai/gpt-oss-120b
+SERPAPI_KEY=your_serpapi_key_here
+
+ADMIN_USERNAME=admin
+ADMIN_PASSWORD_SALT=&lt;paste_from_admin_auth.py&gt;
+ADMIN_PASSWORD_HASH=&lt;paste_from_admin_auth.py&gt;
+
+ENABLE_SENSITIVE_DATA=true
+TELEMETRY_MAX_PAYLOAD_CHARS=20000
+ENABLE_CONSOLE_EXPORTERS=false</code></pre>
+        </div>
+        <div class="callout warn">
+          <strong>Security reminder:</strong> Never commit <code>.env</code> to GitHub. It is already listed in <code>.gitignore</code>.
+        </div>
+      </article>
+
+      <!-- 1.6 -->
+      <article class="step-card" id="ex1-test">
+        <div class="step-head">
+          <div class="step-title-wrap">
+            <input class="step-check" type="checkbox" data-step="ex1-6" />
+            <span class="step-num">Step 1.6</span>
+            <h3>Run Unit Tests &amp; Live API Health Checks</h3>
+          </div>
+        </div>
+        <p>Run the 25 offline unit tests first:</p>
+        <div class="code-wrap">
+          <div class="code-bar"><span>unit tests</span><button class="copy-btn" type="button">Copy</button></div>
+          <pre><code>python -m unittest discover -s tests -v</code></pre>
+        </div>
+        <p>Then verify your live Groq LLM and SerpAPI endpoints:</p>
+        <div class="code-wrap">
+          <div class="code-bar"><span>api health check</span><button class="copy-btn" type="button">Copy</button></div>
+          <pre><code>python Test/check_apis.py</code></pre>
+        </div>
+        <div class="callout info">
+          Confirm you see <code>Status: OK -&gt; Groq OK</code> and <code>Status: OK</code> for Flights, Hotels, Sightseeing, and TripAdvisor.
+        </div>
+      </article>
+
+      <!-- 1.7 -->
+      <article class="step-card" id="ex1-cli">
+        <div class="step-head">
+          <div class="step-title-wrap">
+            <input class="step-check" type="checkbox" data-step="ex1-7" />
+            <span class="step-num">Step 1.7</span>
+            <h3>Run the Multi-Agent Workflow via CLI</h3>
+          </div>
+        </div>
+        <p>Execute <code>main.py</code> to watch all 6 specialist agents and <code>TravelSupervisor</code> collaborate in your terminal:</p>
+        <div class="code-wrap">
+          <div class="code-bar"><span>cli</span><button class="copy-btn" type="button">Copy</button></div>
+          <pre><code>python main.py</code></pre>
+        </div>
+      </article>
+
+      <!-- 1.8 -->
+      <article class="step-card" id="ex1-ui">
+        <div class="step-head">
+          <div class="step-title-wrap">
+            <input class="step-check" type="checkbox" data-step="ex1-8" />
+            <span class="step-num">Step 1.8</span>
+            <h3>Launch Streamlit App, Export PDF &amp; Inspect Admin Dashboard</h3>
+          </div>
+        </div>
+        <div class="code-wrap">
+          <div class="code-bar"><span>streamlit</span><button class="copy-btn" type="button">Copy</button></div>
+          <pre><code>python -m streamlit run app.py</code></pre>
+        </div>
+        <ol>
+          <li>Open <code>http://localhost:8501</code> and verify the sidebar shows <strong>● Connected (Groq)</strong> and <code>openai/gpt-oss-120b</code>.</li>
+          <li>Enter a trip prompt with <strong>future dates</strong> (or click a quick prompt) and click <strong>🚀 Plan Trip</strong>:
+            <div class="code-wrap">
+              <div class="code-bar"><span>sample prompt</span><button class="copy-btn" type="button">Copy</button></div>
+              <pre><code>Plan a 3-day budget trip from Delhi to Goa for 10-13 Feb 2027 with flights, hotels, sightseeing &amp; total cost in INR</code></pre>
+            </div>
+          </li>
+          <li>After all agents finish, scroll down and click <strong>📄 Generate Itinerary PDF</strong>, then <strong>⬇️ Download Itinerary PDF</strong> to save <code>travel_itinerary.pdf</code>.</li>
+          <li>Open <code>http://localhost:8501/Admin</code>, sign in with your <code>.env</code> admin credentials, and explore the <strong>Overview</strong>, <strong>Run explorer</strong>, <strong>Tool calls</strong>, and <strong>Model calls</strong> tabs.</li>
+        </ol>
+        <div class="callout success">
+          <strong>Exercise 1 Checkpoint:</strong> Your local LangChain + Groq multi-agent app, PDF exporter, and observability dashboard are all working!
+        </div>
+      </article>
+
+      <!-- ==================== EXERCISE 2 ==================== -->
+      <div class="exercise-banner ex2">
+        <div class="ex-tag">Exercise 2</div>
+        <h2>Deploy the App to Azure Container Apps</h2>
+        <p>Containerize the Streamlit application with Docker and deploy it to Azure Container Apps with encrypted secrets and scale-to-zero cost guards.</p>
+      </div>
+
+      <!-- 2.1 -->
+      <article class="step-card" id="ex2-docker">
+        <div class="step-head">
+          <div class="step-title-wrap">
+            <input class="step-check" type="checkbox" data-step="ex2-1" />
+            <span class="step-num">Step 2.1</span>
+            <h3>(Optional) Local Docker Container Smoke Test</h3>
+          </div>
+        </div>
+        <p>If Docker Desktop is installed, verify the <code>Dockerfile</code> builds and serves on port <code>8501</code>:</p>
+        <div class="code-wrap">
+          <div class="code-bar"><span>docker</span><button class="copy-btn" type="button">Copy</button></div>
+          <pre><code>docker build -t travel-assistant-langchain .
+docker run --rm -p 8501:8501 --env-file .env travel-assistant-langchain</code></pre>
+        </div>
+        <p>Visit <code>http://localhost:8501</code>, confirm it loads, and press <code>Ctrl+C</code> to stop.</p>
+      </article>
+
+      <!-- 2.2 -->
+      <article class="step-card" id="ex2-login">
+        <div class="step-head">
+          <div class="step-title-wrap">
+            <input class="step-check" type="checkbox" data-step="ex2-2" />
+            <span class="step-num">Step 2.2</span>
+            <h3>Sign In to Azure CLI &amp; Select Subscription</h3>
+          </div>
+        </div>
+        <div class="code-wrap">
+          <div class="code-bar"><span>azure cli</span><button class="copy-btn" type="button">Copy</button></div>
+          <pre><code>az login
+az account show --query "{name:name, id:id, tenantId:tenantId}" -o table</code></pre>
+        </div>
+        <p>If needed, switch to your target subscription:</p>
+        <div class="code-wrap">
+          <div class="code-bar"><span>azure cli</span><button class="copy-btn" type="button">Copy</button></div>
+          <pre><code>az account set --subscription "&lt;YOUR_SUBSCRIPTION_ID&gt;"</code></pre>
+        </div>
+      </article>
+
+      <!-- 2.3 -->
+      <article class="step-card" id="ex2-providers">
+        <div class="step-head">
+          <div class="step-title-wrap">
+            <input class="step-check" type="checkbox" data-step="ex2-3" />
+            <span class="step-num">Step 2.3</span>
+            <h3>Install Container Apps Extension &amp; Register Providers</h3>
+          </div>
+        </div>
+        <div class="code-wrap">
+          <div class="code-bar"><span>azure cli</span><button class="copy-btn" type="button">Copy</button></div>
+          <pre><code>az extension add --name containerapp --upgrade --yes
+az provider register --namespace Microsoft.App --wait
+az provider register --namespace Microsoft.OperationalInsights --wait
+az provider register --namespace Microsoft.ContainerRegistry --wait</code></pre>
+        </div>
+      </article>
+
+      <!-- 2.4 -->
+      <article class="step-card" id="ex2-rg">
+        <div class="step-head">
+          <div class="step-title-wrap">
+            <input class="step-check" type="checkbox" data-step="ex2-4" />
+            <span class="step-num">Step 2.4</span>
+            <h3>Create an Azure Resource Group</h3>
+          </div>
+        </div>
+        <div class="code-wrap">
+          <div class="code-bar"><span>azure cli</span><button class="copy-btn" type="button">Copy</button></div>
+          <pre><code>az group create --name travel-assistant-rg --location eastus</code></pre>
+        </div>
+      </article>
+
+      <!-- 2.5 -->
+      <article class="step-card" id="ex2-up">
+        <div class="step-head">
+          <div class="step-title-wrap">
+            <input class="step-check" type="checkbox" data-step="ex2-5" />
+            <span class="step-num">Step 2.5</span>
+            <h3>Build &amp; Deploy with <code>az containerapp up</code></h3>
+          </div>
+        </div>
+        <p>Replace <code>&lt;your-initials&gt;</code> using only lowercase letters, numbers, and hyphens (max 32 chars):</p>
+        <div class="code-wrap">
+          <div class="code-bar"><span>azure cli</span><button class="copy-btn" type="button">Copy</button></div>
+          <pre><code>az containerapp up `
+  --name travel-assistant-&lt;your-initials&gt; `
+  --resource-group travel-assistant-rg `
+  --location eastus `
+  --source . `
+  --ingress external `
+  --target-port 8501</code></pre>
+        </div>
+        <div class="callout info">
+          On macOS/Linux Bash, replace line-continuation backticks <code>`</code> with backslashes <code>\</code>.
+        </div>
+      </article>
+
+      <!-- 2.6 -->
+      <article class="step-card" id="ex2-secrets">
+        <div class="step-head">
+          <div class="step-title-wrap">
+            <input class="step-check" type="checkbox" data-step="ex2-6" />
+            <span class="step-num">Step 2.6</span>
+            <h3>Configure Container App Secrets, Env Vars &amp; Scaling</h3>
+          </div>
+        </div>
+        <p>1. Store API and admin credentials as encrypted Container App secrets:</p>
+        <div class="code-wrap">
+          <div class="code-bar"><span>secrets</span><button class="copy-btn" type="button">Copy</button></div>
+          <pre><code>az containerapp secret set `
+  --name travel-assistant-&lt;your-initials&gt; `
+  --resource-group travel-assistant-rg `
+  --secrets `
+    "groq-api-key=&lt;YOUR_GROQ_API_KEY&gt;" `
+    "serpapi-key=&lt;YOUR_SERPAPI_KEY&gt;" `
+    "admin-username=&lt;YOUR_ADMIN_USERNAME&gt;" `
+    "admin-password-salt=&lt;YOUR_ADMIN_PASSWORD_SALT&gt;" `
+    "admin-password-hash=&lt;YOUR_ADMIN_PASSWORD_HASH&gt;"</code></pre>
+        </div>
+        <p>2. Reference those secrets in environment variables and cap replicas at <code>0–2</code>:</p>
+        <div class="code-wrap">
+          <div class="code-bar"><span>env vars &amp; scaling</span><button class="copy-btn" type="button">Copy</button></div>
+          <pre><code>az containerapp update `
+  --name travel-assistant-&lt;your-initials&gt; `
+  --resource-group travel-assistant-rg `
+  --set-env-vars `
+    "GROQ_MODEL_NAME=openai/gpt-oss-120b" `
+    "GROQ_API_KEY=secretref:groq-api-key" `
+    "SERPAPI_KEY=secretref:serpapi-key" `
+    "ADMIN_USERNAME=secretref:admin-username" `
+    "ADMIN_PASSWORD_SALT=secretref:admin-password-salt" `
+    "ADMIN_PASSWORD_HASH=secretref:admin-password-hash" `
+    "ENABLE_SENSITIVE_DATA=false" `
+    "TELEMETRY_DB_PATH=/tmp/agent_observability.sqlite3" `
+  --min-replicas 0 `
+  --max-replicas 2</code></pre>
+        </div>
+      </article>
+
+      <!-- 2.7 -->
+      <article class="step-card" id="ex2-verify">
+        <div class="step-head">
+          <div class="step-title-wrap">
+            <input class="step-check" type="checkbox" data-step="ex2-7" />
+            <span class="step-num">Step 2.7</span>
+            <h3>Verify the Live HTTPS Deployment</h3>
+          </div>
+        </div>
+        <div class="code-wrap">
+          <div class="code-bar"><span>get fqdn</span><button class="copy-btn" type="button">Copy</button></div>
+          <pre><code>az containerapp show `
+  --name travel-assistant-&lt;your-initials&gt; `
+  --resource-group travel-assistant-rg `
+  --query "properties.configuration.ingress.fqdn" `
+  --output tsv</code></pre>
+        </div>
+        <p>Open <code>https://&lt;your-fqdn&gt;</code> in your browser, run a trip search, and test <code>https://&lt;your-fqdn&gt;/Admin</code>.</p>
+        <div class="callout success">
+          <strong>Exercise 2 Checkpoint:</strong> Your Travel Assistant is deployed and live on Azure Container Apps!
+        </div>
+      </article>
+
+      <!-- ==================== EXERCISE 3 ==================== -->
+      <div class="exercise-banner ex3">
+        <div class="ex-tag">Exercise 3</div>
+        <h2>CI/CD Pipeline: Modify an Agent &amp; Auto-Deploy via GitHub Actions</h2>
+        <p>Connect your forked repository to Azure via a scoped Service Principal, modify an agent's instructions, and push to <code>main</code> so GitHub Actions automatically tests and redeploys your app.</p>
+      </div>
+
+      <!-- 3.1 -->
+      <article class="step-card" id="ex3-sp">
+        <div class="step-head">
+          <div class="step-title-wrap">
+            <input class="step-check" type="checkbox" data-step="ex3-1" />
+            <span class="step-num">Step 3.1</span>
+            <h3>Create an Azure Service Principal with Required RBAC Roles</h3>
+          </div>
+        </div>
+        <p>Create a Service Principal scoped to <code>travel-assistant-rg</code> with <code>Contributor</code>, <code>User Access Administrator</code>, and <code>AcrPush</code>:</p>
+        <div class="tabs">
+          <div class="tab-buttons">
+            <button class="tab-btn active" type="button" data-tab="sp-ps">Windows PowerShell</button>
+            <button class="tab-btn" type="button" data-tab="sp-sh">macOS / Linux Bash</button>
+          </div>
+          <div class="tab-panel active" id="sp-ps">
+            <div class="code-wrap">
+              <div class="code-bar"><span>powershell</span><button class="copy-btn" type="button">Copy</button></div>
+              <pre><code>$SUBSCRIPTION_ID = az account show --query id --output tsv
+$RG = "travel-assistant-rg"
+$RG_SCOPE = "/subscriptions/$SUBSCRIPTION_ID/resourceGroups/$RG"
+
+$SP_JSON = az ad sp create-for-rbac `
+  --name "travel-assistant-github-&lt;your-initials&gt;" `
+  --role Contributor `
+  --scopes $RG_SCOPE `
+  --json-auth
+
+$CLIENT_ID = ($SP_JSON | ConvertFrom-Json).clientId
+az role assignment create --assignee $CLIENT_ID --role "User Access Administrator" --scope $RG_SCOPE
+
+$ACR_NAME = az acr list --resource-group $RG --query "[0].name" --output tsv
+$ACR_ID = az acr show --name $ACR_NAME --query id --output tsv
+az role assignment create --assignee $CLIENT_ID --role AcrPush --scope $ACR_ID
+
+$SP_JSON</code></pre>
+            </div>
+          </div>
+          <div class="tab-panel" id="sp-sh">
+            <div class="code-wrap">
+              <div class="code-bar"><span>bash</span><button class="copy-btn" type="button">Copy</button></div>
+              <pre><code>SUBSCRIPTION_ID=$(az account show --query id --output tsv)
+RG="travel-assistant-rg"
+RG_SCOPE="/subscriptions/$SUBSCRIPTION_ID/resourceGroups/$RG"
+
+SP_JSON=$(az ad sp create-for-rbac \
+  --name "travel-assistant-github-&lt;your-initials&gt;" \
+  --role Contributor \
+  --scopes "$RG_SCOPE" \
+  --json-auth)
+
+CLIENT_ID=$(echo "$SP_JSON" | python3 -c "import sys, json; print(json.load(sys.stdin)['clientId'])")
+az role assignment create --assignee "$CLIENT_ID" --role "User Access Administrator" --scope "$RG_SCOPE"
+
+ACR_NAME=$(az acr list --resource-group "$RG" --query "[0].name" --output tsv)
+ACR_ID=$(az acr show --name "$ACR_NAME" --query id --output tsv)
+az role assignment create --assignee "$CLIENT_ID" --role AcrPush --scope "$ACR_ID"
+
+echo "$SP_JSON"</code></pre>
+            </div>
+          </div>
+        </div>
+        <div class="callout warn">
+          Copy the full JSON output (it contains <code>clientId</code>, <code>clientSecret</code>, <code>subscriptionId</code>, <code>tenantId</code>) and keep it private.
+        </div>
+      </article>
+
+      <!-- 3.2 -->
+      <article class="step-card" id="ex3-actions">
+        <div class="step-head">
+          <div class="step-title-wrap">
+            <input class="step-check" type="checkbox" data-step="ex3-2" />
+            <span class="step-num">Step 3.2</span>
+            <h3>Enable GitHub Actions on Your Forked Repository</h3>
+          </div>
+        </div>
+        <ol>
+          <li>Open your fork on GitHub: <code>https://github.com/&lt;YOUR_GITHUB_USERNAME&gt;/Travel-assitant-Langchain</code>.</li>
+          <li>Click the <strong>Actions</strong> tab.</li>
+          <li>Click the green button <strong>I understand my workflows, go ahead and enable them</strong>.</li>
+        </ol>
+      </article>
+
+      <!-- 3.3 -->
+      <article class="step-card" id="ex3-ghsecrets">
+        <div class="step-head">
+          <div class="step-title-wrap">
+            <input class="step-check" type="checkbox" data-step="ex3-3" />
+            <span class="step-num">Step 3.3</span>
+            <h3>Configure GitHub Secrets &amp; Variables on Your Fork</h3>
+          </div>
+        </div>
+        <p>Navigate to <strong>Settings → Secrets and variables → Actions</strong> in your fork.</p>
+        <p><strong>1. Secrets tab → New repository secret:</strong></p>
+        <table>
+          <thead><tr><th>Secret Name</th><th>Value</th></tr></thead>
+          <tbody>
+            <tr><td><code>AZURE_CREDENTIALS</code></td><td>Full JSON printed in Step 3.1</td></tr>
+            <tr><td><code>GROQ_API_KEY</code></td><td>Your Groq API key (<code>gsk_...</code>)</td></tr>
+            <tr><td><code>SERPAPI_KEY</code></td><td>Your SerpAPI key</td></tr>
+            <tr><td><code>ADMIN_USERNAME</code></td><td>Admin username from <code>.env</code></td></tr>
+            <tr><td><code>ADMIN_PASSWORD_SALT</code></td><td><code>ADMIN_PASSWORD_SALT</code> from <code>.env</code></td></tr>
+            <tr><td><code>ADMIN_PASSWORD_HASH</code></td><td><code>ADMIN_PASSWORD_HASH</code> from <code>.env</code></td></tr>
+          </tbody>
+        </table>
+        <p><strong>2. Variables tab → New repository variable:</strong></p>
+        <table>
+          <thead><tr><th>Variable Name</th><th>Example Value</th></tr></thead>
+          <tbody>
+            <tr><td><code>AZURE_RESOURCE_GROUP</code></td><td><code>travel-assistant-rg</code></td></tr>
+            <tr><td><code>AZURE_LOCATION</code></td><td><code>eastus</code></td></tr>
+            <tr><td><code>AZURE_CONTAINER_APP_NAME</code></td><td><code>travel-assistant-&lt;your-initials&gt;</code></td></tr>
+            <tr><td><code>GROQ_MODEL_NAME</code></td><td><code>openai/gpt-oss-120b</code></td></tr>
+          </tbody>
+        </table>
+      </article>
+
+      <!-- 3.4 -->
+      <article class="step-card" id="ex3-inspect">
+        <div class="step-head">
+          <div class="step-title-wrap">
+            <input class="step-check" type="checkbox" data-step="ex3-4" />
+            <span class="step-num">Step 3.4</span>
+            <h3>Inspect the CI/CD Workflow &amp; Deploy Script</h3>
+          </div>
+        </div>
+        <p>Open <code>.github/workflows/deploy-azure.yml</code> and <code>scripts/deploy-azure.sh</code>:</p>
+        <ul>
+          <li><strong>Job 1 (<code>test</code>):</strong> Installs <code>requirements.txt</code>, runs <code>unittest</code>, and compile-checks every Python module.</li>
+          <li><strong>Job 2 (<code>deploy</code>):</strong> Runs only after <code>test</code> passes (<code>needs: test</code>), verifies secrets/variables exist, logs in with <code>azure/login@v2</code>, and runs <code>bash scripts/deploy-azure.sh</code>.</li>
+        </ul>
+      </article>
+
+      <!-- 3.5 -->
+      <article class="step-card" id="ex3-modify">
+        <div class="step-head">
+          <div class="step-title-wrap">
+            <input class="step-check" type="checkbox" data-step="ex3-5" />
+            <span class="step-num">Step 3.5</span>
+            <h3>Modify an Agent's Instructions in <code>travel_workflow.py</code></h3>
+          </div>
+        </div>
+        <p>Open <code>travel_workflow.py</code> around line 213 and update <code>itinerary_agent</code>'s <code>system_prompt</code> to include a tailored <strong>Local Travel &amp; Packing Tips</strong> section:</p>
+        <div class="code-wrap">
+          <div class="code-bar"><span>travel_workflow.py (lines 213–221)</span><button class="copy-btn" type="button">Copy</button></div>
+          <pre><code>    itinerary_agent = make_specialist(
+        name="ItineraryAgent",
+        system_prompt=(
+            "You are ItineraryAgent. Call generate_itinerary ONCE (passing destination, origin, start_date, end_date, flights_summary, hotels_summary, sightseeing_summary, total_cost, and currency), "
+            "then produce a clean day-by-day travel itinerary using the flight, hotel, sightseeing, and cost details provided. "
+            "Include Morning, Afternoon, and Evening highlights for each day, an itemized cost breakdown markdown table with the grand total, "
+            "and a short 'Local Travel &amp; Packing Tips' section tailored to the destination and travel dates."
+        ),
+        tools=[generate_itinerary],
+    )</code></pre>
+        </div>
+        <p>Run the unit tests locally to verify nothing broke:</p>
+        <div class="code-wrap">
+          <div class="code-bar"><span>verify locally</span><button class="copy-btn" type="button">Copy</button></div>
+          <pre><code>python -m unittest discover -s tests -v</code></pre>
+        </div>
+      </article>
+
+      <!-- 3.6 -->
+      <article class="step-card" id="ex3-push">
+        <div class="step-head">
+          <div class="step-title-wrap">
+            <input class="step-check" type="checkbox" data-step="ex3-6" />
+            <span class="step-num">Step 3.6</span>
+            <h3>Commit &amp; Push Changes to GitHub</h3>
+          </div>
+        </div>
+        <div class="code-wrap">
+          <div class="code-bar"><span>git</span><button class="copy-btn" type="button">Copy</button></div>
+          <pre><code>git status
+git diff travel_workflow.py
+git add travel_workflow.py
+git commit -m "Add local travel and packing tips to ItineraryAgent instructions"
+git push origin main</code></pre>
+        </div>
+      </article>
+
+      <!-- 3.7 -->
+      <article class="step-card" id="ex3-watch">
+        <div class="step-head">
+          <div class="step-title-wrap">
+            <input class="step-check" type="checkbox" data-step="ex3-7" />
+            <span class="step-num">Step 3.7</span>
+            <h3>Monitor GitHub Actions &amp; Verify the Updated Cloud App</h3>
+          </div>
+        </div>
+        <ol>
+          <li>Open the <strong>Actions</strong> tab in your GitHub fork and click the running <strong>CI &amp; Deploy Travel Assistant to Azure</strong> workflow.</li>
+          <li>Confirm <strong>Run Tests &amp; Syntax Checks</strong> turns green (~30s), followed by <strong>Build &amp; Deploy to Azure Container Apps</strong> (~3–4 min).</li>
+          <li>Open your live Azure Container App URL (<code>https://travel-assistant-&lt;your-initials&gt;.&lt;region&gt;.azurecontainerapps.io</code>), run a trip prompt, and confirm the final itinerary now includes your new <strong>Local Travel &amp; Packing Tips</strong> section.</li>
+        </ol>
+        <div class="callout success">
+          <strong>Exercise 3 Checkpoint:</strong> You completed the full GitOps loop—code edit → automated CI test → automated Azure Container Apps deployment!
+        </div>
+      </article>
+
+      <!-- Troubleshooting -->
+      <section class="step-card" id="troubleshooting">
+        <div class="step-head">
+          <div class="step-title-wrap">
+            <span class="step-num">HELP</span>
+            <h3>Troubleshooting Quick Reference</h3>
+          </div>
+        </div>
+        <table>
+          <thead><tr><th>Symptom</th><th>Cause &amp; Fix</th></tr></thead>
+          <tbody>
+            <tr><td><code>Configuration Missing</code> in Streamlit</td><td>Ensure <code>.env</code> exists locally (or Secrets/Variables exist in GitHub/Azure) with <code>GROQ_API_KEY</code> and <code>SERPAPI_KEY</code>.</td></tr>
+            <tr><td>Groq <code>404 model_not_found</code></td><td>Set <code>GROQ_MODEL_NAME</code> to <code>openai/gpt-oss-120b</code> or <code>openai/gpt-oss-20b</code>.</td></tr>
+            <tr><td>Groq <code>429 RateLimitError</code> (TPD limit)</td><td>Switch the sidebar <strong>Groq Model</strong> dropdown to <code>openai/gpt-oss-20b</code> or wait for the daily quota reset.</td></tr>
+            <tr><td><code>Missing required GitHub Actions secret/var</code></td><td>Verify all 3 required Secrets and 3 required Variables are configured on <strong>your fork</strong> under Settings → Secrets and variables → Actions.</td></tr>
+            <tr><td><code>AuthorizationFailed</code> on <code>roleAssignments/write</code></td><td>Assign <code>User Access Administrator</code> on your Resource Group to your GitHub Actions Service Principal (Step 3.1).</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <div class="footer">
+        Built for the <strong>Travel Assistant (LangChain + Groq)</strong> Hands-On Workshop · Hosted via GitHub Pages
+      </div>
+    </main>
+  </div>
+
+  <script>
+    // Theme toggle
+    const themeBtn = document.getElementById('theme-toggle');
+    if (localStorage.getItem('lab-theme') === 'light') {
+      document.body.classList.add('light');
+      themeBtn.textContent = '🌙 Dark Mode';
+    }
+    themeBtn.addEventListener('click', () => {
+      const isLight = document.body.classList.toggle('light');
+      localStorage.setItem('lab-theme', isLight ? 'light' : 'dark');
+      themeBtn.textContent = isLight ? '🌙 Dark Mode' : '☀️ Light Mode';
+    });
+
+    // Copy buttons
+    document.querySelectorAll('.copy-btn').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const code = btn.closest('.code-wrap').querySelector('pre').innerText;
+        await navigator.clipboard.writeText(code);
+        const orig = btn.textContent;
+        btn.textContent = '✓ Copied';
+        setTimeout(() => { btn.textContent = orig; }, 1500);
+      });
+    });
+
+    // OS Tabs
+    document.querySelectorAll('.tabs').forEach((group) => {
+      const buttons = group.querySelectorAll('.tab-btn');
+      const panels = group.querySelectorAll('.tab-panel');
+      buttons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const target = btn.getAttribute('data-tab');
+          buttons.forEach((b) => b.classList.remove('active'));
+          panels.forEach((p) => p.classList.remove('active'));
+          btn.classList.add('active');
+          group.querySelector('#' + target).classList.add('active');
+        });
+      });
+    });
+
+    // Interactive step checklist + progress bar persisted in localStorage
+    const checks = Array.from(document.querySelectorAll('.step-check'));
+    const label = document.getElementById('progress-label');
+    const fill = document.getElementById('progress-fill');
+    const STORAGE_KEY = 'travel-langchain-lab-progress';
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+
+    function updateProgress() {
+      const done = checks.filter((c) => c.checked).length;
+      const total = checks.length;
+      label.textContent = `${done} / ${total} done`;
+      fill.style.width = `${total ? Math.round((done / total) * 100) : 0}%`;
+    }
+
+    checks.forEach((box) => {
+      const id = box.getAttribute('data-step');
+      if (saved[id]) {
+        box.checked = true;
+        box.closest('.step-card').classList.add('done');
+      }
+      box.addEventListener('change', () => {
+        saved[id] = box.checked;
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(saved));
+        box.closest('.step-card').classList.toggle('done', box.checked);
+        updateProgress();
+      });
+    });
+    updateProgress();
+  </script>
+</body>
+</html>

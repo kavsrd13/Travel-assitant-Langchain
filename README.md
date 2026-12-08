@@ -1,6 +1,7 @@
 # Travel Assistant (LangChain + Groq)
 
-> **New here?** Follow the complete step-by-step student lab in **[HANDS_ON_EXERCISES.md](HANDS_ON_EXERCISES.md)** covering:
+> **New here?** Follow the interactive step-by-step student lab on **GitHub Pages**:
+> 👉 **[https://kavsrd13.github.io/Travel-assitant-Langchain/](https://kavsrd13.github.io/Travel-assitant-Langchain/)** (also available in [HANDS_ON_EXERCISES.md](HANDS_ON_EXERCISES.md) and [docs/index.html](docs/index.html))
 > 1. **Exercise 1:** Forking, setting up `.venv`, installing libraries, and running the multi-agent app locally
 > 2. **Exercise 2:** Deploying to Azure Container Apps
 > 3. **Exercise 3:** Modifying an agent and auto-deploying via GitHub Actions CI/CD
