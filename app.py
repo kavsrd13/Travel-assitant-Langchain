@@ -347,7 +347,7 @@ with st.sidebar:
     st.markdown("---")
     st.markdown("### 🧳 Planning modules")
     agents_info = [
-        ("FlightAgent", "Best flight options by schedule and fare"),
+        ("FlightAgent", "Best flight options by schedule and fare also use latest date"),
         ("HotelAgent", "Hotel picks by value, rating, and location"),
         ("SightseeingAgent", "Daily activities and must-visit places"),
         ("TripAdvisorAgent", "Traveler-favorite attractions"),
