@@ -1,5 +1,10 @@
 # Travel Assistant (LangChain + Groq)
 
+> **New here?** Follow the complete step-by-step student lab in **[HANDS_ON_EXERCISES.md](HANDS_ON_EXERCISES.md)** covering:
+> 1. **Exercise 1:** Forking, setting up `.venv`, installing libraries, and running the multi-agent app locally
+> 2. **Exercise 2:** Deploying to Azure Container Apps
+> 3. **Exercise 3:** Modifying an agent and auto-deploying via GitHub Actions CI/CD
+
 This project is a multi-agent travel planner converted to **LangChain (`langchain.agents.create_agent`)**, **LangGraph**, and **Groq (`langchain-groq` / `ChatGroq`)**.
 
 In simple words:
