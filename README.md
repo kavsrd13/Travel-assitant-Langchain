@@ -148,11 +148,13 @@ The app is packaged in the included [Dockerfile](Dockerfile). The GitHub Actions
    az containerapp up --name travel-assistant-langchain --resource-group travel-assistant-rg --location eastus --source . --ingress external --target-port 8501
    ```
 
-4. Create a GitHub Actions service principal scoped to the resource group and save its JSON output into the GitHub secret `AZURE_CREDENTIALS`:
+4. Create a GitHub Actions service principal scoped to the resource group (with `Contributor` + `User Access Administrator` so `az containerapp up` can assign ACR pull permissions automatically on first deploy) and save its JSON output into the GitHub secret `AZURE_CREDENTIALS`:
 
    ```powershell
    $SUBSCRIPTION_ID = az account show --query id --output tsv
    az ad sp create-for-rbac --name travel-assistant-github --role Contributor --scopes "/subscriptions/$SUBSCRIPTION_ID/resourceGroups/travel-assistant-rg" --json-auth
+   $CLIENT_ID = "<clientId from the JSON response>"
+   az role assignment create --assignee $CLIENT_ID --role "User Access Administrator" --scope "/subscriptions/$SUBSCRIPTION_ID/resourceGroups/travel-assistant-rg"
    ```
 
 5. Grant `AcrPush` permission on the Container Registry created during bootstrap:
