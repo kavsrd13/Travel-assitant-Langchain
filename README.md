@@ -196,6 +196,31 @@ In **Settings → Secrets and variables → Actions**, add:
 | `AZURE_CONTAINER_APP_NAME` | `travel-assistant-langchain` |
 | `GROQ_MODEL_NAME` | `openai/gpt-oss-120b` |
 
+### Troubleshoot Azure login: no subscriptions found
+
+If `Sign in to Azure` reports `No subscriptions found`, the service principal in `AZURE_CREDENTIALS` cannot see an enabled subscription in its tenant. The secret being present does not verify its access. Have an Azure administrator:
+
+1. Check that the secret's `tenantId`, `subscriptionId`, and `clientId` identify the intended tenant, subscription, and service principal. Do not print or share the JSON or `clientSecret`. Confirm that the subscription is enabled and contains the target resource group.
+2. Sign in to that tenant with an account allowed to manage role assignments, select the intended subscription, and inspect the principal's resource-group access:
+
+   ```powershell
+   az login --tenant "<tenantId>"
+   az account set --subscription "<subscriptionId>"
+   az account show --query "{subscription:id, tenant:tenantId, state:state}" --output table
+   $CLIENT_ID = "<clientId>"
+   $SP_OBJECT_ID = az ad sp show --id $CLIENT_ID --query id --output tsv
+   $RG_SCOPE = "/subscriptions/<subscriptionId>/resourceGroups/travel-assistant-rg"
+   az role assignment list --assignee $SP_OBJECT_ID --scope $RG_SCOPE --include-inherited --output table
+   ```
+
+3. If missing, grant the resource-group `Contributor` role using the service principal's object ID (and restore the other roles described in the setup above if needed):
+
+   ```powershell
+   az role assignment create --assignee-object-id $SP_OBJECT_ID --assignee-principal-type ServicePrincipal --role Contributor --scope $RG_SCOPE
+   ```
+
+If the credentials refer to the wrong principal or tenant, update the GitHub secret with the correct service-principal JSON instead. Allow time for role assignments to propagate, then rerun the failed workflow. Do not use `allow-no-subscriptions`: deployment requires a usable subscription.
+
 ### Local container smoke test
 
 ```bash
