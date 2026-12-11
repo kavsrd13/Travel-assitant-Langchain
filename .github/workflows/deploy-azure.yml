@@ -85,7 +85,7 @@ jobs:
           creds: ${{ secrets.AZURE_CREDENTIALS }}
 
       - name: Build and deploy to Azure Container Apps
-        uses: azure/cli@v2
+        run: bash scripts/deploy-azure.sh
         env:
           AZURE_RESOURCE_GROUP: ${{ vars.AZURE_RESOURCE_GROUP }}
           AZURE_LOCATION: ${{ vars.AZURE_LOCATION }}
@@ -96,7 +96,3 @@ jobs:
           ADMIN_USERNAME: ${{ secrets.ADMIN_USERNAME }}
           ADMIN_PASSWORD_SALT: ${{ secrets.ADMIN_PASSWORD_SALT }}
           ADMIN_PASSWORD_HASH: ${{ secrets.ADMIN_PASSWORD_HASH }}
-        with:
-          inlineScript: |
-            cd "$GITHUB_WORKSPACE"
-            bash scripts/deploy-azure.sh
