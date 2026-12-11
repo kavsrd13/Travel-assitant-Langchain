@@ -89,7 +89,7 @@ class TravelWorkflow:
                                 "1. Delegate flight, hotel, sightseeing, and TripAdvisor searches\n"
                                 "2. Calculate total trip budget with CostCalculatorAgent\n"
                                 "3. Compile day-by-day itinerary with ItineraryAgent\n"
-                                "4. Synthesize final executive travel report"
+                                "4. Synthesize final executive travel report in structured format"
                             )
                         },
                     )
