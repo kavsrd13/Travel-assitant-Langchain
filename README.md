@@ -172,6 +172,22 @@ The app is packaged in the included [Dockerfile](Dockerfile). The GitHub Actions
    az role assignment create --assignee $CLIENT_ID --role AcrPush --scope $ACR_ID
    ```
 
+#### Recover from an ACR role-assignment failure
+
+If `az containerapp up` fails with `AuthorizationFailed` for `Microsoft.Authorization/roleAssignments/write` on the registry, the image build may have succeeded but the GitHub Actions identity cannot grant the Container App managed identity access to pull it. `Contributor` and `AcrPush` do not grant permission to create role assignments.
+
+An Azure administrator who can create role assignments should select the correct subscription (`az account set --subscription <subscription-id>`) and grant the service principal in `AZURE_CREDENTIALS` that permission on the affected registry. For example, in PowerShell (use the registry name from the error and the `clientId` from the existing secret):
+
+```powershell
+$CLIENT_ID = "<clientId from AZURE_CREDENTIALS>"
+$ACR_NAME = "<registry name from the error>"
+$SP_OBJECT_ID = az ad sp show --id $CLIENT_ID --query id --output tsv
+$ACR_ID = az acr show --name $ACR_NAME --query id --output tsv
+az role assignment create --assignee-object-id $SP_OBJECT_ID --assignee-principal-type ServicePrincipal --role "User Access Administrator" --scope $ACR_ID
+```
+
+The command grants role-assignment management on that registry; an existing resource-group-scoped assignment also covers it. Allow time for the assignment to propagate, then rerun the failed workflow.
+
 ### GitHub configuration
 
 In **Settings → Secrets and variables → Actions**, add:
